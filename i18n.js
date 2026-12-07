@@ -1,6 +1,13 @@
 // Interface strings are separate from original song and performer names.
 let uiLanguage='ru';
 try{uiLanguage=localStorage.getItem('karaoke-ui-language')==='he'?'he':'ru'}catch{}
+function ruPlural(n,one,few,many){
+ const abs=Math.abs(Number(n))%100,last=abs%10;
+ if(abs>=11&&abs<=19)return many;
+ if(last===1)return one;
+ if(last>=2&&last<=4)return few;
+ return many;
+}
 const UI_HE={
  'Поём вместе':'שרים ביחד',
  'КАРАОКЕ ДЛЯ ХОРОШЕЙ КОМПАНИИ':'קריוקי לחברה טובה',
@@ -36,7 +43,7 @@ const UI_HE={
  'Все мультфильмы':'כל סרטי האנימציה',
  'Сборник хитов':'אוסף להיטים',
  'Песни у костра':'שירים סביב המדורה',
- 'Александр Зацепин — песни из кино':'Александр Зацепин — שירים מסרטים',
+ 'Александр Зацепин — песни из кино':'\u2066Александр Зацепин\u2069 — שירים מסרטים',
  '← К исполнителям':'אל המבצעים →',
  '← Все песни категории':'כל שירי הקטגוריה →',
  'Открыть →':'פתיחה ←',
@@ -67,11 +74,22 @@ const UI_HE={
  'Собрано для тёплых вечеров ·':'לערבים נעימים ביחד ·',
  'Источник каталога: Караопа2 ↗':'מקור הקטלוג: Караопа2 ↗',
  'Источник каталога: YouTube ↗':'מקור הקטלוג: YouTube ↗',
+ 'Источники каталога:':'מקורות הקטלוג:',
+ '↑ К каталогу':'↑ לקטלוג',
+ 'Перейти к очереди вечера':'מעבר לתור השירים',
+ 'Новогоднее караоке':'קריוקי השנה החדשה',
+ 'ВАШИ ИСПОЛНИТЕЛИ':'המבצעים שלכם',
+ 'АНГЛОЯЗЫЧНЫЙ РОК':'רוק באנגלית',
+ 'РУССКАЯ ЭСТРАДА':'מוזיקה קלה ברוסית',
+ 'ДЖАЗ И СВИНГ':'ג׳אז וסווינג',
+ 'АНГЛОЯЗЫЧНЫЙ ПОП':'פופ באנגלית',
+ 'АВТОРСКАЯ ПЕСНЯ':'שירי יוצרים',
  'Добавлены только названия и ссылки. Музыка воспроизводится на внешних сайтах.':'הקטלוג כולל שמות וקישורים. המוזיקה מתנגנת באתרים חיצוניים.',
  'Песня добавлена в очередь':'השיר נוסף לתור',
  'Браузер не разрешает сохранить очередь. Она останется до закрытия страницы.':'הדפדפן אינו מאפשר לשמור את התור. הוא יישאר עד לסגירת העמוד.',
- '«Петь» открывает страницу караоке в новой вкладке. «YouTube» — запасной поиск караоке. Доступ и реклама зависят от выбранного сервиса.':'«לשיר» פותח את הקריוקי בכרטיסייה חדשה. «YouTube» מאפשר לחפש גרסה נוספת. הזמינות והפרסומות תלויות בשירות שנבחר.',
+ '«Петь» открывает страницу караоке в новой вкладке. «YouTube» — запасной поиск караоке. Доступ и реклама зависят от выбранного сервиса.':'«לשיר» פותח את הקריוקי בכרטיסייה חדשה. \u2066«YouTube»\u2069 מאפשר לחפש גרסה נוספת. הזמינות והפרסומות תלויות בשירות שנבחר.',
  '«Петь» открывает караоке на YouTube. «Поиск» помогает найти другую версию. Доступность и реклама зависят от YouTube.':'«לשיר» פותח קריוקי ב־YouTube. «חיפוש» עוזר למצוא גרסה נוספת. הזמינות והפרסומות תלויות ב־YouTube.',
+ '«Петь» открывает караоке в новой вкладке. «YouTube» или «Поиск» — запасной поиск на YouTube. Доступ и реклама зависят от выбранного сервиса.':'«לשיר» פותח את הקריוקי בכרטיסייה חדשה. \u2066«YouTube»\u2069 או «חיפוש» — חיפוש חלופי ב־YouTube. הזמינות והפרסומות תלויות בשירות שנבחר.',
  'Знакомые голоса.\nЛюбимые герои.':'קולות מוכרים.\nדמויות אהובות.',
  'От Бременских музыкантов до кота Леопольда.\nПесни, которые хочется петь всей компанией.':'מנגני ברמן ועד החתול לאופולד.\nשירים שכיף לשיר עם כולם.',
  'ПЕСНИ ИЗ СОВЕТСКИХ МУЛЬТФИЛЬМОВ':'שירים מסרטי אנימציה סובייטיים',
@@ -106,28 +124,36 @@ const UI_HE={
  'Ваша песня.\nВаш выход!':'השיר שלכם.\nהבמה שלכם!',
  'Выбирайте знакомую мелодию\nи пойте вместе с друзьями.':'בחרו מנגינה מוכרת\nושירו עם החברים.'
 };
+const HE_UI=Object.fromEntries(Object.entries(UI_HE).map(([k,v])=>[v,k]));
 const UI_NODE_TEXT=new WeakMap();
 const UI_NODE_ATTRIBUTES=new WeakMap();
+let pageTitleParts=[{text:'Новогодние песни',translate:true},{text:'Поём вместе',translate:true}];
 function uiText(value,language=uiLanguage){
  let text=String(value),trim=text.trim(),canonical=trim;
+ if(!canonical)return text;
  // Counts and accessible labels contain original song names; only their interface prefix changes.
  const patterns=[
   [/^Караоке-записей: (\d+)$/,/^הקלטות קריוקי: (\d+)$/,n=>'Караоке-записей: '+n,n=>'הקלטות קריוקי: '+n],
-  [/^(\d+) караоке-записей в категории$/,/^(\d+) הקלטות קריוקי בקטגוריה$/,n=>n+' караоке-записей в категории',n=>n+' הקלטות קריוקי בקטגוריה'],
-  [/^(\d+) подраздел(?:а|ов)?$/,/^(\d+) מדורים$/,n=>n+([2,3,4].includes(+n)?' подраздела':' подразделов'),n=>n+' מדורים'],
+  [/^(\d+) караоке-запис(?:ь|и|ей) в категории$/,/^(\d+) הקלטות קריוקי בקטגוריה$/,n=>n+' '+ruPlural(n,'караоке-запись','караоке-записи','караоке-записей')+' в категории',n=>n+' הקלטות קריוקי בקטגוריה'],
+  [/^(\d+) ПОДРАЗДЕЛ(?:А|ОВ)?$/,null,n=>n+' '+ruPlural(n,'ПОДРАЗДЕЛ','ПОДРАЗДЕЛА','ПОДРАЗДЕЛОВ'),n=>n+' מדורים'],
+  [/^(\d+) подраздел(?:а|ов)?$/,/^(\d+) מדורים$/,n=>n+' '+ruPlural(n,'подраздел','подраздела','подразделов'),n=>n+' מדורים'],
   [/^Избранное: (.*)$/,/^מועדפים: (.*)$/,n=>'Избранное: '+n,n=>'מועדפים: '+n],
   [/^Добавить в очередь: (.*)$/,/^הוספה לתור: (.*)$/,n=>'Добавить в очередь: '+n,n=>'הוספה לתור: '+n],
-  [/^Убрать из очереди: (.*)$/,/^הסרה מהתור: (.*)$/,n=>'Убрать из очереди: '+n,n=>'הסרה מהתור: '+n]
+  [/^Убрать из очереди: (.*)$/,/^הסרה מהתור: (.*)$/,n=>'Убрать из очереди: '+n,n=>'הסרה מהתור: '+n],
+  [/^Поиск на YouTube: (.*)$/,/^חיפוש ב־YouTube: (.*)$/,n=>'Поиск на YouTube: '+n,n=>'חיפוש ב־YouTube: '+n]
  ];
- for(const [ru,he,toRu,toHe] of patterns){const match=trim.match(ru)||trim.match(he);if(match)return language==='he'?toHe(match[1]):toRu(match[1])}
+ for(const [ru,he,toRu,toHe] of patterns){const match=trim.match(ru)||(he&&trim.match(he));if(match)return text.replace(trim,language==='he'?toHe(match[1]):toRu(match[1]))}
  if(language==='he'&&UI_HE[canonical])return text.replace(trim,UI_HE[canonical]);
- if(language==='ru')return text;
- // Compound headings and navigation labels keep category and performer names intact.
- for(const key of ['Сборник хитов','Поём вместе']){const he=UI_HE[key];text=language==='he'?text.replace(key,he):text.replace(he,key)}
- if(language==='he'){
-  text=text.replace(/(\d+) ПОДРАЗДЕЛОВ/g,'$1 מדורים').replace('ВАШИ ИСПОЛНИТЕЛИ','המבצעים שלכם').replace('АНГЛОЯЗЫЧНЫЙ РОК','רוק באנגלית').replace('РУССКАЯ ЭСТРАДА','מוזיקה קלה ברוסית').replace('ДЖАЗ И СВИНГ','ג׳אז וסווינג').replace('АНГЛОЯЗЫЧНЫЙ ПОП','פופ באנגלית').replace('АВТОРСКАЯ ПЕСНЯ','שירי יוצרים');
- }
+ if(language==='ru'&&HE_UI[canonical])return text.replace(trim,HE_UI[canonical]);
+ if(canonical.includes(' · '))return text.replace(trim,canonical.split(' · ').map(part=>uiText(part,language)).join(' · '));
  return text;
+}
+function updateDocumentTitle(){
+ if(typeof document!=='undefined')document.title=pageTitleParts.map(p=>p.translate?uiText(p.text):p.text).join(' · ');
+}
+function setPageTitle(parts){
+ pageTitleParts=parts;
+ updateDocumentTitle();
 }
 function applyUiLanguage(){
  document.documentElement.lang=uiLanguage;document.documentElement.dir=uiLanguage==='he'?'rtl':'ltr';
@@ -144,5 +170,5 @@ function applyUiLanguage(){
   for(const attr of ['aria-label','placeholder'])if(element.hasAttribute(attr)){const value=element.getAttribute(attr);if(!saved[attr]||saved[attr].last!==value)saved[attr]={original:value};element.setAttribute(attr,uiText(saved[attr].original));saved[attr].last=element.getAttribute(attr)}
   UI_NODE_ATTRIBUTES.set(element,saved);
  }
- document.title=uiText(document.title);
+ updateDocumentTitle();
 }
